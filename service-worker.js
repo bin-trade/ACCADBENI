@@ -1,5 +1,5 @@
-const CACHE='accad-beni-1.0.3';
-const FILES=["./","index.html","manifest.json","app.js","web-core/app.css","assets/LOGO.jpg","assets/accad-pack/logo-accad-complet.png","assets/accad-pack/icon-beni-192.png","assets/accad-pack/icon-beni-512.png","assets/accad-pack/icon-beni-maskable-512.png","web-core/config.js","web-core/theme.js","web-core/core.js","web-core/auth.js","web-core/sync.js","web-core/vendor/qrcode.js","web-core/receipt.js","web-core/app-common.js","web-core/app-ops.js"];
+const CACHE='accad-beni-1.0.4';
+const FILES=["./","index.html","manifest.json","app.js","web-core/app.css","assets/LOGO.jpg","assets/accad-pack/logo-accad-complet.png","assets/accad-pack/icon-beni-192.png","assets/accad-pack/icon-beni-512.png","assets/accad-pack/icon-beni-maskable-512.png","web-core/config.js","web-core/theme.js","web-core/core.js","web-core/auth.js","web-core/sync.js","web-core/vendor/qrcode.js","web-core/receipt.js","web-core/app-common.js","web-core/app-ops.js","web-core/vendor/jsQR.js","web-core/scanner.js","web-core/verify.js"];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)));});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('accad-beni-')&&x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;

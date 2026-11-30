@@ -40,7 +40,7 @@
       row('Date et heure', `${String(r.date).replace(/-/g, '/')}  ${String(r.time).slice(0, 5)}`);
       dashed();
       if (matrix) { const n = matrix.size, mod = Math.max(4, Math.floor(300 / (n + 8))), side = mod * (n + 8), x0 = Math.round((W - side) / 2); ctx.fillStyle = '#fff'; ctx.fillRect(x0, y, side, side); ctx.fillStyle = '#000'; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (matrix.get(i, j)) ctx.fillRect(x0 + (j + 4) * mod, y + (i + 4) * mod, mod, mod); y += side + 10; }
-      center('Contrôle : scanner ce code au poste de Kasindi', 17, 'normal', 4);
+      center('Contrôle : scanner ce code au poste indiqué', 17, 'normal', 4);
       center('Conservez ce reçu avec le camion.', 17, 'normal', 26);
       return y;
     },

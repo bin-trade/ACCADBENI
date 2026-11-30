@@ -1,12 +1,20 @@
-/* PWA Beni — perception */
+/* PWA Beni — perception et vérification */
 (function (root) {
   'use strict';
   const A = root.ACCAD, $ = (s) => document.querySelector(s);
   A.app = { site: 'BENI', role: 'PERCEPTION' };
-  document.addEventListener('DOMContentLoaded', () => {
-    A.common.init();
-    $('#new-operation').addEventListener('click', () => A.common.openOperationForm('BENI'));
-    $('#my-operations').addEventListener('click', () => A.common.openOperations());
-    $('#reversements').addEventListener('click', () => A.common.openReversement());
-  });
+  const lookup = async (id) => { const direct = await A.db.get('receipts', id); if (direct) return direct; return (await A.db.all('receipts')).find((r) => A.up(r.idOperation) === id || A.up(r.reference) === id) || null; };
+  function openScanner() {
+    A.view.workspace('Scanner / vérifier un reçu', `<div class="scanner"><video id="qr-video" muted playsinline></video><div class="frame" aria-hidden="true"></div></div><p id="scan-status" class="muted" role="status">Ouverture de la caméra…</p><div class="row"><button id="scan-retry" class="secondary" hidden>Réessayer</button><button id="scan-close" class="secondary">Fermer le scanner</button></div>`);
+    const status = $('#scan-status'), retry = $('#scan-retry'); const begin = () => { retry.hidden = true; status.textContent = 'Placez le QR du reçu dans le cadre. La lecture est automatique.'; A.scanner.start($('#qr-video'), onText, (msg) => { A.ui.inline(status, msg, 'error'); retry.hidden = false; }); }; retry.addEventListener('click', begin); $('#scan-close').addEventListener('click', () => { A.scanner.stop(); A.view.home(); }); begin();
+  }
+  async function onText(text) {
+    if (navigator.vibrate) try { navigator.vibrate(120); } catch (e) {}
+    const res = await A.verify(text, lookup); showVerdict(res); const p = A.session.profile, reference = (res.qr && res.qr.id) || A.up(text).slice(0, 100) || 'ILLISIBLE'; const localResult = res.ok ? 'CONFORME' : res.unknown ? 'EN_ATTENTE' : 'NON_CONFORME';
+    const previous = (await A.outbox.mine(p.idAgent)).filter((i) => i.type === 'verification' && A.up(i.payload && i.payload.reference) === A.up(reference)).sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt))); const latest = previous.length ? previous[previous.length - 1] : null;
+    if (latest && (latest.localResult === 'CONFORME' || latest.localResult === 'NON_CONFORME')) return; if (latest && latest.localResult === 'EN_ATTENTE' && localResult !== 'CONFORME') return;
+    const id = A.newId(p.idAgent); await A.outbox.add({ id, type: 'verification', agentId: p.idAgent, payload: { idVerification: id, reference, qr: String(text).slice(0, 300), mode: 'QR', createdAt: new Date().toISOString(), observation: res.ok ? '' : res.reason }, localResult }); A.common.refreshHome(); if (navigator.onLine) A.sync.run({ site: A.app.site, role: A.app.role }).then(() => A.common.refreshHome());
+  }
+  function showVerdict(res) { const r = res.receipt, ok = res.ok; A.view.workspace('Résultat de la vérification', `<div class="verdict ${ok ? 'ok' : 'bad'}" role="${ok ? 'status' : 'alert'}"><span class="big" aria-hidden="true">${ok ? '✔' : '✖'}</span>${ok ? 'REÇU CONFORME' : 'REÇU NON CONFORME'}<small>${A.esc(res.reason)}</small></div>${r ? `<dl class="details"><dt>Référence</dt><dd>${A.esc(r.reference)}</dd><dt>Montant</dt><dd>${A.esc(A.money(r.montant, r.devise))}</dd><dt>Plaque</dt><dd>${A.esc(r.plaque)}</dd><dt>Agence</dt><dd>${A.esc(r.agence)}</dd><dt>Agent</dt><dd>${A.esc(r.agentName)}</dd><dt>Date</dt><dd>${A.esc(r.date)} ${A.esc(String(r.time).slice(0, 5))}</dd></dl>` : ''}<p class="muted">${navigator.onLine ? 'Vérification envoyée au service central.' : 'Vérification enregistrée hors connexion — synchronisation en attente.'}</p><div class="row"><button id="again">Scanner un autre reçu</button><button id="home" class="secondary">Accueil</button></div>`); $('#again').addEventListener('click', openScanner); $('#home').addEventListener('click', () => A.view.home()); }
+  document.addEventListener('DOMContentLoaded', () => { A.common.init(); $('#new-operation').addEventListener('click', () => A.common.openOperationForm('BENI')); $('#scan').addEventListener('click', openScanner); $('#my-operations').addEventListener('click', () => A.common.openOperations()); $('#reversements').addEventListener('click', () => A.common.openReversement()); window.addEventListener('pagehide', () => A.scanner.stop()); });
 })(window);
